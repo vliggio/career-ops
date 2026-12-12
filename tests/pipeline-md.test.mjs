@@ -190,17 +190,20 @@ test('the readers built on the module agree on the same file', () => {
   assert.deepEqual(acme.rows.map((r) => r.url), [U(1), U(9), 'local:jds/acme-engineer.md', U(3)]);
 });
 
-test('resolvePipelinePath honours CAREER_OPS_PIPELINE, trimmed, else data/pipeline.md', () => {
+test('resolvePipelinePath honours CAREER_OPS_PIPELINE, trimmed, else data/pipeline.md', (t) => {
+  // An empty root, so a pipeline.md on the host cannot select the legacy fallback.
+  const root = mkdtempSync(join(tmpdir(), 'pipeline-md-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const prev = process.env.CAREER_OPS_PIPELINE;
   try {
     delete process.env.CAREER_OPS_PIPELINE;
-    assert.equal(resolvePipelinePath('/data'), join('/data', 'data', 'pipeline.md'));
+    assert.equal(resolvePipelinePath(root), join(root, 'data', 'pipeline.md'));
     process.env.CAREER_OPS_PIPELINE = '  ';
-    assert.equal(resolvePipelinePath('/data'), join('/data', 'data', 'pipeline.md'));
+    assert.equal(resolvePipelinePath(root), join(root, 'data', 'pipeline.md'));
     process.env.CAREER_OPS_PIPELINE = ' /lanes/b.md ';
-    assert.equal(resolvePipelinePath('/data'), resolve('/lanes/b.md'));
+    assert.equal(resolvePipelinePath(root), resolve('/lanes/b.md'));
     process.env.CAREER_OPS_PIPELINE = 'lanes/b.md';
-    assert.equal(resolvePipelinePath('/data'), resolve('lanes/b.md'), 'a relative override is absolute, from the working directory');
+    assert.equal(resolvePipelinePath(root), resolve('lanes/b.md'), 'a relative override is absolute, from the working directory');
   } finally {
     if (prev === undefined) delete process.env.CAREER_OPS_PIPELINE;
     else process.env.CAREER_OPS_PIPELINE = prev;
