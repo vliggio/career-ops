@@ -36,6 +36,7 @@ import {
 import { TokenAccumulator, formatBreakdown, normalizeOpenAIUsage } from './utils/token-tracker.mjs';
 import { buildBudgetedPrompt } from './lib/context-budget.mjs';
 import { assertLlmRequestAllowed } from './lib/llm-outbound.mjs';
+import { guardPosting } from './posting-guard.mjs';
 import { installPiiInterceptor } from './lib/pii-interceptor.mjs';
 import {
   isPostingUrl, normalizedTrackerScore, parseScoreSummary, slugifyCompany, tsvSafe,
@@ -179,6 +180,11 @@ if (!jdText) {
   console.error('❌  No Job Description provided. Run with --help for usage.');
   process.exit(1);
 }
+
+// Posting integrity gate (#46): the model reads the guard's cleaned text, never
+// the raw posting, and gets the guard's findings as Block G input.
+const posting = guardPosting(jdText);
+jdText = posting.clean;
 
 // A posting URL is the tracker's deterministic dedup key, so it is taken only in
 // a form that can actually become one. Parsed, not prefix-matched: `https://`
@@ -360,7 +366,7 @@ try {
     model:    modelName,
     messages: [
       { role: 'system', content: systemPrompt },
-      { role: 'user',   content: `JOB DESCRIPTION TO EVALUATE:\n\n${jdText}` },
+      { role: 'user',   content: `${posting.blockG}\n\nJOB DESCRIPTION TO EVALUATE:\n\n${jdText}` },
     ],
     // stream:true so response headers arrive with the FIRST token. With stream:false
     // Ollama sends nothing until the whole report is generated, and Node's undici client

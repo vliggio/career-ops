@@ -58,6 +58,22 @@ gate or a report. `--out` is what produces the text the evaluation step reads.
 Record the verdict in the report's Block G as `**Integrity:** clean` or `**Integrity:** flagged` so the
 judgment is citable later instead of implicit.
 
+### Where code runs it (#46)
+
+Every code path that hands posting text to a model runs the guard first and fails rather than send raw
+text when it cannot:
+
+| Path | How |
+|---|---|
+| `gemini-eval.mjs`, `openai-eval.mjs`, `ollama-eval.mjs`, `batch-evaluate-gemini.mjs`, `openrouter-runner.mjs` | `guardPosting()`: the model reads the cleaned text, and `blockG` (the verdict line plus the findings) goes into the prompt ahead of the posting as Block G input |
+| `openai-tailor.mjs` | `guardPosting()`: the model reads the cleaned text (tailoring has no Block G) |
+| `batch/batch-runner.sh` | `guard_jd_file` replaces the prefetched JD file with the cleaned text and passes the findings to the worker as `Posting guard findings: <file>`; a guard failure fails the offer |
+| `capture-server.mjs` | guards the extension's text and returns `integrity` in the response; the capture itself stays verbatim |
+
+Agent-driven reads (`auto-pipeline` Step 0, `oferta`'s **Integrity gate**, a batch worker's WebFetch
+fallback) run the CLI above. `tests/posting-guard-coverage.test.mjs` fails when a new LLM call site or
+agent spawner appears without a guard call or a stated exclusion.
+
 ## Non-goals
 
 Not a sanitizer, not a blocker, not a replacement for the instruction-level rule. It does not fetch
