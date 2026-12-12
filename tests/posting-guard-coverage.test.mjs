@@ -23,6 +23,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getBash, toBashPath } from './helpers.mjs';
+import { describeSpawn, exitedNonZero } from './helpers/describe-spawn.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -211,7 +212,7 @@ test('--verdict prints the Integrity line and none of the hidden text', () => {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, '**Integrity:** flagged (instruction-shaped lines)\n');
     const both = spawnSync(process.execPath, [join(ROOT, 'posting-guard.mjs'), '--in', jd, '--verdict', '--json'], { encoding: 'utf8' });
-    assert.notEqual(both.status, 0, '--verdict with --json must be refused');
+    assert.ok(exitedNonZero(both), describeSpawn(both, '--verdict with --json must be refused'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

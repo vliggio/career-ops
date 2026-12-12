@@ -118,7 +118,7 @@ Run these steps in order.
 ### Step 1 — Load the JD
 
 1. Read `{{JD_FILE}}`. The orchestrator already ran `posting-guard.mjs` over it, so it holds the guard's cleaned text. The job message's `Posting guard verdict:` line is the Block G input below.
-2. If the file is empty or missing, try to fetch the JD from `{{URL}}` with WebFetch. Before reading the result as the JD, save it next to the JD file as `{{JD_FILE}}.fetched.txt` (the orchestrator's private, randomly named path) and run `node posting-guard.mjs --in {{JD_FILE}}.fetched.txt --out {{JD_FILE}}.clean.txt --verdict`. Evaluate `{{JD_FILE}}.clean.txt`, and take the `**Integrity:**` line it printed as the verdict. A non-zero exit counts as a failed fetch.
+2. If the file is empty or missing, try to fetch the JD from `{{URL}}` with WebFetch. Before reading the result as the JD, save it next to the JD file as `"{{JD_FILE}}.fetched.txt"` (the orchestrator's private, randomly named path) and run `node posting-guard.mjs --in "{{JD_FILE}}.fetched.txt" --out "{{JD_FILE}}.clean.txt" --verdict`, with both paths quoted because the checkout path can contain spaces. Evaluate `"{{JD_FILE}}.clean.txt"`, and take the `**Integrity:**` line it printed as the verdict. A non-zero exit counts as a failed fetch.
 3. If both fail, this is a hard stop — do ALL of the following, in this exact order, and nothing else:
    - Do **NOT** write a report file to `reports/`.
    - Do **NOT** write a tracker TSV line to `batch/tracker-additions/`.
