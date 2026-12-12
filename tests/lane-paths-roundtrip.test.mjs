@@ -86,8 +86,8 @@ test('CAREER_OPS_PIPELINE and CAREER_OPS_SCAN_HISTORY: the CLI and the web share
     // CLI write: linkedin-import adds the job to the inbox and the scan history.
     const imported = cli(ws, lanes, 'linkedin-import.mjs', [], ALERT);
     assert.equal(imported.status, 0, imported.out);
-    assert.ok(read(inbox)?.includes(JOB), `CLI inbox write missing from ${inbox}`);
-    assert.ok(read(history)?.includes(JOB), `CLI history write missing from ${history}`);
+    assert.ok(parseInbox(read(inbox) ?? '').some((j) => j.url === JOB), `CLI inbox write missing from ${inbox}`);
+    assert.ok((read(history) ?? '').split('\n').some((line) => line.split('\t')[0] === JOB), `CLI history write missing from ${history}`);
 
     await asWeb(ws, lanes, async () => {
       // Web read: the paths the web resolves are the files the CLI wrote.
