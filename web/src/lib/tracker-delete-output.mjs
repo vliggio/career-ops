@@ -31,3 +31,18 @@ export function parseOrphanReport(stderr) {
   }
   return null;
 }
+
+/**
+ * Read how many tracker rows carry the number a `tracker.mjs delete` run
+ * refused to remove (#49). The script removes nothing when the number is on
+ * more than one row, exits 3, and says so on its first stderr line:
+ *
+ *   Application #42 is on 2 rows in /home/u/career-ops/data/applications.md; nothing was removed.
+ *
+ * @param {string | undefined | null} stderr - Everything the script wrote to stderr.
+ * @returns {number | null} The row count, or null when the run was not refused for that.
+ */
+export function parseAmbiguousMatches(stderr) {
+  const m = String(stderr ?? "").match(/^Application #\d+ is on (\d+) rows in /m);
+  return m ? Number(m[1]) : null;
+}

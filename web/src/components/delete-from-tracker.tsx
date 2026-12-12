@@ -14,11 +14,14 @@ export function DeleteFromTracker({ n }: { n: string }) {
   const [orphan, setOrphan] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Rows carrying this number when there are several (#49): the delete is refused.
+  const [matches, setMatches] = useState<number | null>(null);
 
   async function openConfirm() {
     setOpen(true);
     setErr("");
     setOrphan(null);
+    setMatches(null);
     try {
       const r = await fetch("/api/tracker/delete", {
         method: "POST",
@@ -27,6 +30,10 @@ export function DeleteFromTracker({ n }: { n: string }) {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
+        if (typeof d.matches === "number") {
+          setMatches(d.matches);
+          return;
+        }
         setErr(d.error || "This row can’t be removed.");
         return;
       }
@@ -68,6 +75,28 @@ export function DeleteFromTracker({ n }: { n: string }) {
       >
         <Trash2 className="size-3.5" /> Remove from tracker
       </button>
+    );
+  }
+
+  if (matches !== null) {
+    return (
+      <div className="rounded-lg border border-red-400/30 bg-red-500/[0.06] p-3 text-xs">
+        <p className="font-medium text-foreground">
+          Application #{n} is on {matches} rows in your tracker, so nothing was removed.
+        </p>
+        <p className="mt-1 text-muted">
+          Run <code>node tracker.mjs delete --num {n}</code> in a terminal to list those rows, then pick one with{" "}
+          <code>--expect-row</code>.
+        </p>
+        <div className="mt-2.5 flex gap-2">
+          <button
+            onClick={() => setOpen(false)}
+            className="rounded-md border border-border px-2.5 py-1 text-muted max-sm:min-h-[44px] transition-colors hover:text-foreground"
+          >
+            Close
+          </button>
+        </div>
+      </div>
     );
   }
 
