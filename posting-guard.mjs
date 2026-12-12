@@ -54,6 +54,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMainModule } from './lib/is-main-module.mjs';
+import { JD_HEADING_RE } from './lib/jd-archive-section.mjs';
 import { getCareerOpsRoot, resolveUserPath } from './path-resolver.mjs';
 
 // ---------------------------------------------------------------------------
@@ -1828,6 +1829,7 @@ function parseArgs(argv) {
     } else if (a === '--html') args.mode = 'html';
     else if (a === '--text') args.mode = 'text';
     else if (a === '--json') args.json = true;
+    else if (a === '--verdict') args.verdict = true;
     else if (a === '--out') {
       args.out = value(i);
       if (!args.out) return { ...args, error: '--out needs a path' };
@@ -1839,6 +1841,7 @@ function parseArgs(argv) {
     // --out file). A mistyped argument must stop the run, not pass it.
     else return { ...args, error: `unknown argument: ${a}` };
   }
+  if (args.json && args.verdict) return { ...args, error: '--json and --verdict both own stdout: pick one' };
   return args;
 }
 
@@ -1879,7 +1882,8 @@ export function guardPosting(raw, mode = null) {
   return { clean, findings, blockG };
 }
 
-const BLOCK_G_HEADING = /^#{1,4}[ \t]*(?:G(?![A-Za-z0-9])[).:-]?|Block G\b)[^\n]*\n/im;
+// The Block G headings the evaluators accept (openrouter-runner.mjs validateEvaluation).
+const BLOCK_G_HEADING = /^#{1,4}[ \t]*(?:G(?![A-Za-z0-9])[).:-]?|Block G\b|Posting Legitimacy\b|Legitimacy\b)[^\n]*\n/im;
 
 /**
  * Pin a saved report's Block G integrity line to the guard's verdict. Any
@@ -1890,6 +1894,10 @@ export function withIntegrityLine(report, findings) {
   const line = integrityLine(findings);
   const stripped = report.replace(/^[ \t>*-]*\*\*Integrity:\*\*[^\n]*(?:\n|$)/gm, '');
   if (BLOCK_G_HEADING.test(stripped)) return stripped.replace(BLOCK_G_HEADING, (h) => `${h}\n${line}\n\n`);
+  // No Block G heading: put the line ahead of a JD section, which
+  // withJdArchiveSection replaces up to the next report section.
+  const jd = JD_HEADING_RE.exec(stripped);
+  if (jd) return `${stripped.slice(0, jd.index).trimEnd()}\n\n${line}\n\n${stripped.slice(jd.index)}`;
   return `${stripped.trimEnd()}\n\n${line}\n`;
 }
 
@@ -1900,7 +1908,7 @@ export function main(argv = process.argv.slice(2)) {
     return 2;
   }
   if (args.help) {
-    console.log('Usage: node posting-guard.mjs [--in FILE] [--html|--text] [--json] [--out FILE] [--strict]');
+    console.log('Usage: node posting-guard.mjs [--in FILE] [--html|--text] [--json|--verdict] [--out FILE] [--strict]');
     return 0;
   }
   // Relative paths mean the data root, the way the modes write `jds/{slug}.md`.
@@ -1930,6 +1938,12 @@ export function main(argv = process.argv.slice(2)) {
     }
   }
 
+  // --verdict prints the Integrity line alone, for an agent: the findings
+  // quote hidden-block text and excerpts, which an agent must never read.
+  if (args.verdict) {
+    process.stdout.write(`${integrityLine(f)}\n`);
+    return args.strict && f.verdict.startsWith('⚠') ? 3 : 0;
+  }
   // --json owns stdout: a trailing `saved=` line would break JSON.parse.
   if (args.json) {
     process.stdout.write(JSON.stringify(f, null, 2) + '\n');

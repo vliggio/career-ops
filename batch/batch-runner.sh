@@ -861,19 +861,20 @@ liveness_gate_check() {
 
 # Posting integrity gate (#46). Runs posting-guard.mjs over the prefetched JD
 # file. The cleaned text replaces the file, so the worker reads the guard's
-# output and never the raw posting, and the findings land in
-# "<file>.guard.json" as the worker's Block G input. Returns 1 when the guard
+# output and never the raw posting, and its Integrity line lands in
+# "<file>.verdict" as the worker's Block G input. The worker never sees the
+# findings: they quote the hidden text the guard removed. Returns 1 when the guard
 # cannot run or write its output: the caller then fails the offer instead of
 # handing the worker raw text. POSTING_GUARD_SCRIPT is overridable for tests.
 guard_jd_file() {
   local jd_file="$1"
   local script="${POSTING_GUARD_SCRIPT:-$PROJECT_DIR/posting-guard.mjs}"
-  local clean="${jd_file}.clean" findings="${jd_file}.guard.json"
-  if node "$script" --in "$jd_file" --out "$clean" --json > "$findings" 2>/dev/null \
-    && [[ -s "$findings" ]] && mv -f "$clean" "$jd_file"; then
+  local clean="${jd_file}.clean" verdict="${jd_file}.verdict"
+  if node "$script" --in "$jd_file" --out "$clean" --verdict > "$verdict" 2>/dev/null \
+    && grep -qE '^\*\*Integrity:\*\* (clean|flagged)' "$verdict" && mv -f "$clean" "$jd_file"; then
     return 0
   fi
-  rm -f "$clean" "$findings"
+  rm -f "$clean" "$verdict"
   return 1
 }
 
@@ -1706,7 +1707,7 @@ process_offer() {
   # rescue, the ATS API, browser-extract) ends in $jd_file, so this one call
   # guards them all. An empty file means the worker fetches the JD itself, and
   # batch-prompt.md has it run the guard on what it fetched.
-  local jd_guard_file=""
+  local jd_guard_verdict=""
   if [[ -s "$jd_file" ]]; then
     if ! guard_jd_file "$jd_file"; then
       local guard_now guard_retries="$retries"
@@ -1718,8 +1719,9 @@ process_offer() {
       echo "    🚫 posting-guard.mjs could not run on the JD — no worker spawned"
       return 0
     fi
-    jd_guard_file="${jd_file}.guard.json"
-    echo "    🛡️  Posting guard: $(node -e 'try { process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).integrity) } catch { process.stdout.write("?") }' "$jd_guard_file" 2>/dev/null)"
+    jd_guard_verdict=$(head -n 1 "${jd_file}.verdict")
+    rm -f "${jd_file}.verdict"
+    echo "    🛡️  Posting guard: $jd_guard_verdict"
   fi
 
   # Build the prompt with placeholders replaced
@@ -1734,7 +1736,7 @@ process_offer() {
   fi
   prompt="$prompt URL: $url"
   prompt="$prompt JD file: $jd_file"
-  [[ -n "$jd_guard_file" ]] && prompt="$prompt Posting guard findings: $jd_guard_file"
+  [[ -n "$jd_guard_verdict" ]] && prompt="$prompt Posting guard verdict: $jd_guard_verdict"
   prompt="$prompt Report number: $report_num"
   prompt="$prompt Date: $date"
   prompt="$prompt Batch ID: $id"
@@ -2019,7 +2021,7 @@ process_offer() {
 
   # Cleanup resolved prompt and pre-fetched JD file
   # The worker guards a WebFetch fallback into these two files beside the JD file.
-  rm -f "$resolved_prompt" "$jd_file" "${jd_file}.fetched.txt" "${jd_file}.clean.txt" ${jd_guard_file:+"$jd_guard_file"} ${grok_task:+"$grok_task"}
+  rm -f "$resolved_prompt" "$jd_file" "${jd_file}.fetched.txt" "${jd_file}.clean.txt" ${grok_task:+"$grok_task"}
 
   local completed_at
   completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)

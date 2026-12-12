@@ -22,6 +22,7 @@ cat posting.md | node posting-guard.mjs --text --out clean.md # clean text to a 
 | `--in FILE` | Read the posting from a file (default: stdin). A relative path resolves against the data root, as the modes write `jds/{slug}.md`; one starting with `./` or `../` names the working directory instead |
 | `--html` / `--text` | Force the input mode; omitted = auto-detect from the first 2000 chars |
 | `--json` | Emit findings only (no cleaned text), for machine consumption |
+| `--verdict` | Emit the `**Integrity:**` line alone. Use it wherever an agent reads the output: the findings quote the hidden text the guard removed. Not with `--json` |
 | `--out FILE` | Write the cleaned text to a file. Same path resolution as `--in`, and it is refused when it names the `--in` file |
 
 Exit `0` when the run completed; `2` when the input could not be read, when `--out` could not be
@@ -70,7 +71,7 @@ text when it cannot:
 |---|---|
 | `gemini-eval.mjs`, `openai-eval.mjs`, `ollama-eval.mjs`, `batch-evaluate-gemini.mjs`, `openrouter-runner.mjs` | `guardPosting()`: the model reads the cleaned text, `blockG` (the verdict line and its class names, never finding text) goes ahead of the untrusted envelope as Block G input, and `withIntegrityLine()` pins the saved report's Block G line to the guard's verdict |
 | `openai-tailor.mjs` | `guardPosting()`: the model reads the cleaned text (tailoring has no Block G) |
-| `batch/batch-runner.sh` | `guard_jd_file` replaces the prefetched JD file with the cleaned text and passes the findings to the worker as `Posting guard findings: <file>`; a guard failure fails the offer |
+| `batch/batch-runner.sh` | `guard_jd_file` replaces the prefetched JD file with the cleaned text and passes its verdict line to the worker as `Posting guard verdict: **Integrity:** ...` (`--verdict`, never the findings); a guard failure fails the offer |
 | `capture-server.mjs` | guards the extension's text and returns `integrity` in the response; the capture itself stays verbatim |
 
 Agent-driven reads (`auto-pipeline` Step 0, `oferta`'s **Integrity gate**, a batch worker's WebFetch
