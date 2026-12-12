@@ -51,6 +51,7 @@ import { fetchJdViaKnownApi } from './browser-extract.mjs';
 import { HYDRATING_CODES, extractApplyControls, postingIdentity } from './liveness-browser.mjs';
 import { installPiiInterceptor } from './lib/pii-interceptor.mjs';
 import { assertLlmRequestAllowed } from './lib/llm-outbound.mjs';
+import { guardPosting } from './posting-guard.mjs';
 import { APPLY_MIN } from './lib/score-action.mjs';
 import { browserLaunchOptions } from './lib/browser-launch.mjs';
 import { rejectPrivateOrInvalid, validateUrlSecurity } from './liveness-browser.mjs';
@@ -1186,7 +1187,6 @@ async function cmdEvaluate(input, ctx) {
     console.log('Fetching job page...');
     try {
       const content = await fetchJobPage(input);
-      jdText = `URL: ${input}\n\n${content}`;
       archiveText = content;
     } catch (e) {
       console.error(e.message);
@@ -1194,12 +1194,21 @@ async function cmdEvaluate(input, ctx) {
     }
   }
 
+  // Posting integrity gate (#46): the model reads the guard's cleaned text, never
+  // the raw posting, and gets the guard's findings as Block G input. The archive
+  // keeps the cleaned text too, so a later reader of the report meets no payload.
+  const posting = guardPosting(archiveText);
+  archiveText = posting.clean;
+  jdText = input?.startsWith('http') ? `URL: ${input}\n\n${posting.clean}` : posting.clean;
+
   console.log('\nEvaluating...');
   const systemPrompt = buildSystemPrompt(modeContent, ctx, { evaluate: true });
 
   let resultObj;
   try {
-    resultObj = await callOpenRouter(systemPrompt, `Evaluate this job listing:${untrustedInput(jdText)}`);
+    resultObj = await callOpenRouter(systemPrompt, `${posting.blockG}
+
+Evaluate this job listing:${untrustedInput(jdText)}`);
   } catch (e) {
     if (e.name === 'QuotaExhaustedError' || e instanceof QuotaExhaustedError) {
       throw e;

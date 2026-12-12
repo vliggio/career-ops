@@ -859,6 +859,24 @@ liveness_gate_check() {
   return 0
 }
 
+# Posting integrity gate (#46). Runs posting-guard.mjs over the prefetched JD
+# file. The cleaned text replaces the file, so the worker reads the guard's
+# output and never the raw posting, and the findings land in
+# "<file>.guard.json" as the worker's Block G input. Returns 1 when the guard
+# cannot run or write its output: the caller then fails the offer instead of
+# handing the worker raw text. POSTING_GUARD_SCRIPT is overridable for tests.
+guard_jd_file() {
+  local jd_file="$1"
+  local script="${POSTING_GUARD_SCRIPT:-$PROJECT_DIR/posting-guard.mjs}"
+  local clean="${jd_file}.clean" findings="${jd_file}.guard.json"
+  if node "$script" --in "$jd_file" --out "$clean" --json > "$findings" 2>/dev/null \
+    && [[ -s "$findings" ]] && mv -f "$clean" "$jd_file"; then
+    return 0
+  fi
+  rm -f "$clean" "$findings"
+  return 1
+}
+
 # The mode a plain redirect gives a new file (0644 under umask 022). mktemp
 # creates 0600, and the state file keeps the mode it has always had.
 STATE_FILE_MODE=$(printf '%o' "$(( 0666 & ~0$(umask) ))")
@@ -1684,6 +1702,26 @@ process_offer() {
     return 0
   fi
 
+  # Posting integrity gate (#46): every extraction path above (curl prefetch, JD
+  # rescue, the ATS API, browser-extract) ends in $jd_file, so this one call
+  # guards them all. An empty file means the worker fetches the JD itself, and
+  # batch-prompt.md has it run the guard on what it fetched.
+  local jd_guard_file=""
+  if [[ -s "$jd_file" ]]; then
+    if ! guard_jd_file "$jd_file"; then
+      local guard_now guard_retries="$retries"
+      (( guard_retries < MAX_RETRIES )) && guard_retries=$((retries + 1))
+      guard_now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+      update_state_retrying "$id" "$url" "failed" "$started_at" "$guard_now" "-" "-" "posting-guard.mjs could not run on the JD — retryable" "$guard_retries" || true
+      release_report_num "$report_num"
+      rm -f "$jd_file"
+      echo "    🚫 posting-guard.mjs could not run on the JD — no worker spawned"
+      return 0
+    fi
+    jd_guard_file="${jd_file}.guard.json"
+    echo "    🛡️  Posting guard: $(node -e 'try { process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).integrity) } catch { process.stdout.write("?") }' "$jd_guard_file" 2>/dev/null)"
+  fi
+
   # Build the prompt with placeholders replaced
   local prompt
   if [[ "${MODE:-full}" == "match" ]]; then
@@ -1696,6 +1734,7 @@ process_offer() {
   fi
   prompt="$prompt URL: $url"
   prompt="$prompt JD file: $jd_file"
+  [[ -n "$jd_guard_file" ]] && prompt="$prompt Posting guard findings: $jd_guard_file"
   prompt="$prompt Report number: $report_num"
   prompt="$prompt Date: $date"
   prompt="$prompt Batch ID: $id"
@@ -1979,7 +2018,7 @@ process_offer() {
   done
 
   # Cleanup resolved prompt and pre-fetched JD file
-  rm -f "$resolved_prompt" "$jd_file" ${grok_task:+"$grok_task"}
+  rm -f "$resolved_prompt" "$jd_file" ${jd_guard_file:+"$jd_guard_file"} ${grok_task:+"$grok_task"}
 
   local completed_at
   completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
