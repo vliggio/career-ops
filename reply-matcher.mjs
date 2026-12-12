@@ -761,7 +761,7 @@ export function classifyReply(cand) {
   const rejectionKeywords = [
     '很遗憾', '暂不匹配', '不合适', '未能进入下一轮', '感谢您的时间', '未通过', '不再考虑', '决定不推进',
     'not a match', 'not matching', 'decided not to proceed', 'will not be moving forward', 'position has been filled', 'role has been closed', 'unable to offer',
-    'not be sending you an offer', 'not be extending an offer', 'cannot extend an offer', 'unable to extend an offer'
+    'not be sending you an offer', 'not be sending an offer', 'not be extending an offer', 'cannot extend an offer', 'unable to extend an offer'
   ];
 
   // 4. Auto-confirmation keywords

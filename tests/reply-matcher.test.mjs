@@ -905,6 +905,15 @@ test('classifyReply - a bare "unfortunately" is not a rejection (#9082)', () => 
   });
   assert.equal(missedCall.type, 'Interview');
   assert.equal(missedCall.suggestedTrackerUpdate, 'Interview');
+
+  // An offer letter that will not be sent is a rejection, not an offer.
+  const noOffer = classifyReply({
+    from: 'careers@acme.com',
+    subject: 'Your application to Acme',
+    body_snippet: 'Unfortunately, we regret to inform you that we will not be sending an offer letter.',
+  });
+  assert.equal(noOffer.type, 'Rejected');
+  assert.equal(noOffer.suggestedTrackerUpdate, 'Rejected');
 });
 
 test('classifyReply - need action vs scheduling', () => {

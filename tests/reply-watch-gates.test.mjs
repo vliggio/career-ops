@@ -29,7 +29,15 @@ function run(ws, input = '') {
     input,
     encoding: 'utf-8',
     timeout: 30000,
-    env: { ...process.env, CAREER_OPS_ROOT: ws.tmp, CAREER_OPS_DATA_DIR: '', CAREER_OPS_TRACKER: ws.tracker },
+    // Pin every path an accepted update touches, the sync's database included,
+    // so an exported override never points a run at real data.
+    env: {
+      ...process.env,
+      CAREER_OPS_ROOT: ws.tmp,
+      CAREER_OPS_DATA_DIR: '',
+      CAREER_OPS_TRACKER: ws.tracker,
+      CAREER_OPS_TRACKER_DB: join(ws.tmp, 'data', 'applications.db'),
+    },
   });
   assert.equal(res.status, 0, describeSpawn(res));
   return res;
