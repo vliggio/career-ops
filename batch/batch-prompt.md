@@ -86,7 +86,9 @@ caching can reuse it in full. The concrete value for each one arrives instead
 in the per-job user message the orchestrator sends alongside this prompt
 (`URL: ...`, `JD file: ...`, `Report number: ...`, `Date: ...`, `Batch ID:
 ...`). Wherever you see one of these placeholders below, read the actual
-value from that job message.
+value from that job message. When the JD file has text, the message also
+carries `Posting guard findings: ...`, the path of the guard's findings for it
+(Step 1).
 
 | Placeholder | Resolves to | Concrete value comes from |
 |-------------|-------------|----------------------------|
@@ -115,8 +117,8 @@ Run these steps in order.
 
 ### Step 1 — Load the JD
 
-1. Read `{{JD_FILE}}`.
-2. If the file is empty or missing, try to fetch the JD from `{{URL}}` with WebFetch.
+1. Read `{{JD_FILE}}`. The orchestrator already ran `posting-guard.mjs` over it, so it holds the guard's cleaned text. Read the JSON file on the job message's `Posting guard findings:` line too: it is the Block G input below.
+2. If the file is empty or missing, try to fetch the JD from `{{URL}}` with WebFetch. Before reading the result as the JD, save it to `/tmp/batch-jd-{{ID}}.fetched.txt` and run `node posting-guard.mjs --in /tmp/batch-jd-{{ID}}.fetched.txt --out /tmp/batch-jd-{{ID}}.clean.txt --json`. Evaluate `/tmp/batch-jd-{{ID}}.clean.txt`, and take the findings from the JSON it printed. A non-zero exit counts as a failed fetch.
 3. If both fail, this is a hard stop — do ALL of the following, in this exact order, and nothing else:
    - Do **NOT** write a report file to `reports/`.
    - Do **NOT** write a tracker TSV line to `batch/tracker-additions/`.
@@ -381,6 +383,8 @@ Also include:
 #### Block G — Posting Legitimacy
 
 Analyze whether the posting appears real and worth pursuing through these signals, in order:
+
+**Posting integrity** (always): open the block with `**Integrity:** clean` or `**Integrity:** flagged`, taken from the guard findings' `integrity` field (Step 1), followed by the classes it flagged. A flagged verdict is a signal to quote, never a reason to stop. See `docs/POSTING_GUARD.md`.
 
 Batch mode limitation: Playwright is not available, so exact apply-button state and freshness cannot be directly verified. Mark those signals as `unverified (batch mode)`.
 
