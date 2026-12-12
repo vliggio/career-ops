@@ -106,7 +106,14 @@ test("parseAmbiguousMatches reads the row count from a refused delete", () => {
     "  --expect-row " + "a".repeat(64) + "  2026-09-01  Acme — Backend Engineer",
     "",
   ].join("\n");
-  assert.equal(parseAmbiguousMatches(refused), 2);
+  assert.deepEqual(parseAmbiguousMatches(refused), {
+    matches: 2,
+    tracker: "/home/u/career-ops/data/applications.md",
+  });
+  assert.deepEqual(parseAmbiguousMatches(refused.replace(/\n/g, "\r\n")), {
+    matches: 2,
+    tracker: "/home/u/career-ops/data/applications.md",
+  });
   assert.equal(parseAmbiguousMatches(DRY), null);
   assert.equal(parseAmbiguousMatches("No application numbered 99 in /x/applications.md."), null);
   assert.equal(parseAmbiguousMatches(undefined), null);

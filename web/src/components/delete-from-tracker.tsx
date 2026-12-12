@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, Loader2 } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -18,12 +18,25 @@ export function DeleteFromTracker({ n }: { n: string }) {
   const [err, setErr] = useState("");
   // Rows carrying this number when there are several (#49): the delete is refused.
   const [matches, setMatches] = useState<number | null>(null);
+  // The tracker the refused run read, so the CLI hint names the same file.
+  const [tracker, setTracker] = useState("");
+  // Each opening's dry run gets a number; a reply to an earlier opening is ignored.
+  const attempt = useRef(0);
+
+  // A 409 carrying `matches`: the number is on several rows and nothing was removed.
+  function showAmbiguous(d: { matches?: unknown; tracker?: unknown }): boolean {
+    if (typeof d.matches !== "number") return false;
+    setMatches(d.matches);
+    setTracker(typeof d.tracker === "string" ? d.tracker : "");
+    return true;
+  }
 
   async function openConfirm() {
     setOpen(true);
     setErr("");
     setOrphan(null);
     setMatches(null);
+    const current = ++attempt.current;
     try {
       const r = await fetch("/api/tracker/delete", {
         method: "POST",
@@ -31,17 +44,15 @@ export function DeleteFromTracker({ n }: { n: string }) {
         body: JSON.stringify({ n, dryRun: true }),
       });
       const d = await r.json().catch(() => ({}));
+      if (current !== attempt.current) return;
       if (!r.ok) {
-        if (typeof d.matches === "number") {
-          setMatches(d.matches);
-          return;
-        }
+        if (showAmbiguous(d)) return;
         setErr(d.error || t("This row can’t be removed."));
         return;
       }
       setOrphan(d.orphanReport ?? null);
     } catch {
-      setErr(t("Couldn’t reach the tracker."));
+      if (current === attempt.current) setErr(t("Couldn’t reach the tracker."));
     }
   }
 
@@ -56,7 +67,8 @@ export function DeleteFromTracker({ n }: { n: string }) {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setErr(d.error || t("Delete failed."));
+        // A duplicate can appear after the dry run: show the same guidance.
+        if (!showAmbiguous(d)) setErr(d.error || t("Delete failed."));
         setBusy(false);
         return;
       }
@@ -87,10 +99,17 @@ export function DeleteFromTracker({ n }: { n: string }) {
           {t("Application #{n} is on {count} rows in your tracker, so nothing was removed.", { n, count: matches })}
         </p>
         <p className="mt-1 text-muted">
-          {t("Run {command} in a terminal to list those rows, then pick one with --expect-row.", {
+          {t("From your career-ops folder, run {command} in a terminal to list those rows, then pick one with --expect-row.", {
             command: `node tracker.mjs delete --num ${n} --dry-run`,
           })}
         </p>
+        {tracker && (
+          <p className="mt-1 text-muted">
+            {t("The dashboard read {file}. If your terminal uses a different data root, set CAREER_OPS_TRACKER to that file first.", {
+              file: tracker,
+            })}
+          </p>
+        )}
         <div className="mt-2.5 flex gap-2">
           <button
             onClick={() => setOpen(false)}

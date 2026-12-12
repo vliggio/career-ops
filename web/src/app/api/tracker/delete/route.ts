@@ -122,8 +122,8 @@ export async function POST(req: Request) {
       const error = result.err.trim().split("\n")[0] || "delete failed";
       // The number is on several rows: the script removed nothing (#49). Pass
       // the count on so the dialog can say how many rows carry it.
-      const matches = parseAmbiguousMatches(result.err);
-      if (matches !== null) return Response.json({ error, matches }, { status: 409 });
+      const ambiguous = parseAmbiguousMatches(result.err);
+      if (ambiguous !== null) return Response.json({ error, ...ambiguous }, { status: 409 });
       const notFound = /No application numbered/i.test(result.err);
       return Response.json({ error }, { status: notFound ? 404 : 400 });
     }

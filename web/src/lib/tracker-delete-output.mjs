@@ -33,16 +33,17 @@ export function parseOrphanReport(stderr) {
 }
 
 /**
- * Read how many tracker rows carry the number a `tracker.mjs delete` run
- * refused to remove (#49). The script removes nothing when the number is on
- * more than one row, exits 3, and says so on its first stderr line:
+ * Read a `tracker.mjs delete` run that refused to remove anything because the
+ * number is on more than one row (#49). The script exits 3 and says so on its
+ * first stderr line, naming the tracker it read:
  *
  *   Application #42 is on 2 rows in /home/u/career-ops/data/applications.md; nothing was removed.
  *
  * @param {string | undefined | null} stderr - Everything the script wrote to stderr.
- * @returns {number | null} The row count, or null when the run was not refused for that.
+ * @returns {{ matches: number, tracker: string } | null} The row count and the
+ *   tracker path, or null when the run was not refused for that.
  */
 export function parseAmbiguousMatches(stderr) {
-  const m = String(stderr ?? "").match(/^Application #\d+ is on (\d+) rows in /m);
-  return m ? Number(m[1]) : null;
+  const m = String(stderr ?? "").match(/^Application #\d+ is on (\d+) rows in (.+); nothing was removed\.\s*$/m);
+  return m ? { matches: Number(m[1]), tracker: m[2] } : null;
 }
