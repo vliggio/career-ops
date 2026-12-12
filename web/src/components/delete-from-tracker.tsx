@@ -57,6 +57,8 @@ export function DeleteFromTracker({ n }: { n: string }) {
   }
 
   async function confirmDelete() {
+    // A preview still in flight is older than this delete: ignore its reply.
+    attempt.current++;
     setBusy(true);
     setErr("");
     try {
