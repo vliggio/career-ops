@@ -1544,7 +1544,10 @@ async function deleteApp(args, ctx) {
     const { report } = preview;
     ctx.error(`Would remove application ${num} from ${ctx.mdPath}.`);
     if (report) ctx.error(`(report file would be orphaned: ${report})`);
-    await reportFollowupNote(ctx, num, trackerRowNums(before), (note) => `(${note})`);
+    // Another row still carries the number: its follow-ups and contacts are not orphaned.
+    if (!trackerRowNums(preview.newContent).has(Number(num))) {
+      await reportFollowupNote(ctx, num, trackerRowNums(before), (note) => `(${note})`);
+    }
     return;
   }
 
@@ -1588,7 +1591,9 @@ async function deleteApp(args, ctx) {
   ctx.error(`Removed application ${num} from ${ctx.mdPath} and reindexed.`);
   ctx.error(`Tracker as it was before the delete: ${backupPath}`);
   if (report) ctx.error(`Note: report file may now be orphaned — ${report}`);
-  await reportFollowupNote(ctx, num, trackerRowNums(before), (note) => `Note: ${note}`);
+  if (!trackerRowNums(removal.newContent).has(Number(num))) {
+    await reportFollowupNote(ctx, num, trackerRowNums(before), (note) => `Note: ${note}`);
+  }
 }
 
 const COMMANDS = { sync, query, history, export: exportMd, delete: deleteApp };

@@ -88,7 +88,7 @@ export function DeleteFromTracker({ n }: { n: string }) {
         </p>
         <p className="mt-1 text-muted">
           {t("Run {command} in a terminal to list those rows, then pick one with --expect-row.", {
-            command: `node tracker.mjs delete --num ${n}`,
+            command: `node tracker.mjs delete --num ${n} --dry-run`,
           })}
         </p>
         <div className="mt-2.5 flex gap-2">

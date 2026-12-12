@@ -11,7 +11,7 @@
 import { pass, fail, rmSync, ROOT, NODE } from './helpers.mjs';
 import assert from 'node:assert';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { describeSpawn } from './helpers/describe-spawn.mjs';
@@ -122,4 +122,20 @@ ok('a unique # still deletes without --expect-row', () => sandbox(({ tracker, cl
   const r = cli('--num', '44');
   assert.equal(r.status, 0, describeSpawn(r));
   assert.equal(readFileSync(tracker, 'utf-8'), [...HEADER, ACME, BETA, ''].join('\n'));
+}));
+
+// A contact logged against #42 still belongs to the row left carrying #42, so
+// deleting one duplicate must not call it orphaned. Deleting the last #42 does.
+ok('the orphaned follow-ups notice waits until no row carries the number', () => sandbox(({ tracker, cli }) => {
+  writeFileSync(join(dirname(tracker), 'contacts.tsv'), 'Jo Lee\tBeta\trecruiter\t\t\t\t\t42\t\n');
+  const orphaned = /will belong to no application/;
+  const preview = cli('--num', '42', '--expect-row', identityOf(ACME), '--dry-run');
+  assert.equal(preview.status, 0, describeSpawn(preview));
+  assert.doesNotMatch(preview.all, orphaned);
+  const first = cli('--num', '42', '--expect-row', identityOf(ACME));
+  assert.equal(first.status, 0, describeSpawn(first));
+  assert.doesNotMatch(first.all, orphaned);
+  const last = cli('--num', '42');
+  assert.equal(last.status, 0, describeSpawn(last));
+  assert.match(last.all, /1 contact for #42 .* will belong to no application/);
 }));
