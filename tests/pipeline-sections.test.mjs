@@ -101,7 +101,8 @@ test('scan appends to Pending when a tab separates the next heading from its ##'
 function runTool(script, root, args, env = {}) {
   return spawnSync(process.execPath, [join(ROOT, script), ...args], {
     cwd: root,
-    env: { ...process.env, CAREER_OPS_ROOT: root, CAREER_OPS_DATA_DIR: root, CAREER_OPS_TRACKER: '', CAREER_OPS_PIPELINE: '', ...env },
+    // A blank aggregator override falls back to the shipped domain list, not the developer's.
+    env: { ...process.env, CAREER_OPS_ROOT: root, CAREER_OPS_DATA_DIR: root, CAREER_OPS_TRACKER: '', CAREER_OPS_PIPELINE: '', CAREER_OPS_AGGREGATOR_DOMAINS: '', ...env },
     encoding: 'utf8',
   });
 }
