@@ -75,7 +75,11 @@ text when it cannot:
 | `capture-server.mjs` | guards the extension's text and returns `integrity` in the response; the capture itself stays verbatim |
 
 Agent-driven reads (`auto-pipeline` Step 0, `oferta`'s **Integrity gate**, a batch worker's WebFetch
-fallback) run the CLI above. `tests/posting-guard-coverage.test.mjs` fails when a new LLM call site or
+fallback) run the CLI above with `--verdict`. A fetch through an agent tool reaches the model before the
+guard can run, so for those reads the guard governs what is evaluated and archived, not what the model
+first saw; the instruction-level rule in `AGENTS.md` covers that first read. A batch run that must guard
+every posting before any model reads it uses `--thin-action browser-extract` (or `skip`) instead of the
+default `webfetch`, so no worker fetches a posting itself. `tests/posting-guard-coverage.test.mjs` fails when a new LLM call site or
 agent spawner appears without a guard call or a stated exclusion.
 
 ## Non-goals
