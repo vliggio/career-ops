@@ -2018,7 +2018,8 @@ process_offer() {
   done
 
   # Cleanup resolved prompt and pre-fetched JD file
-  rm -f "$resolved_prompt" "$jd_file" ${jd_guard_file:+"$jd_guard_file"} ${grok_task:+"$grok_task"}
+  # The worker guards a WebFetch fallback into these two files beside the JD file.
+  rm -f "$resolved_prompt" "$jd_file" "${jd_file}.fetched.txt" "${jd_file}.clean.txt" ${jd_guard_file:+"$jd_guard_file"} ${grok_task:+"$grok_task"}
 
   local completed_at
   completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)

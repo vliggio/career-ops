@@ -36,7 +36,7 @@ Do not continue to Block A until this gate is resolved. The snapshot captured he
 
 ## Integrity gate (always)
 
-Before Block A reads the JD, run the posting guard over it, whatever its source: pasted text, a capture, a snapshot, extractor or API output. Make a private directory with `mktemp -d`, save the JD there as `jd.txt`, and run `node posting-guard.mjs --in <dir>/jd.txt --out <dir>/jd.clean.txt`. A directory per run keeps parallel evaluations of the same company and role apart. Evaluate `jd.clean.txt` from here on, archive it as the report's verbatim JD, and keep the verdict and findings the command printed for Block G. A non-zero exit means the guard did not run: stop before Block A, say so, and never evaluate the raw text. On an `auto-pipeline` handoff, its Step 0 already ran this gate: reuse its cleaned text and findings instead of running it again. See `docs/POSTING_GUARD.md`.
+Before Block A reads the JD, run the posting guard over it, whatever its source: pasted text, a capture, a snapshot, extractor or API output. Create a fresh private temporary directory for this run (unique name, owner-only permissions), save the JD there as `jd.txt`, and run `node posting-guard.mjs --in <dir>/jd.txt --out <dir>/jd.clean.txt`. A directory per run keeps parallel evaluations of the same company and role apart. Evaluate `jd.clean.txt` from here on, archive it as the report's verbatim JD, and keep the verdict and findings the command printed for Block G. A non-zero exit means the guard did not run: stop before Block A, say so, and never evaluate the raw text. On an `auto-pipeline` handoff, its Step 0 already ran this gate: reuse its cleaned text and findings instead of running it again. See `docs/POSTING_GUARD.md`.
 
 ## Local public facts reuse (#1025)
 

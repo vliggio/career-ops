@@ -34,7 +34,7 @@ If it returns a `.md`/`.txt`/`.html` capture, pass it to the **integrity gate** 
 
 **If the input is JD text** (not a URL): use directly, without needing to fetch.
 
-**Integrity gate (always, #46).** Every JD Step 0 produced (capture, Playwright snapshot, extractor or API output, WebFetch/WebSearch result, pasted text) passes through the posting guard before Step 1 reads it. Make a private directory with `mktemp -d` (one per run, so parallel evaluations of the same company and role stay apart) and save the JD there as `jd.txt`; a capture is passed by its own path. Then run:
+**Integrity gate (always, #46).** Every JD Step 0 produced (capture, Playwright snapshot, extractor or API output, WebFetch/WebSearch result, pasted text) passes through the posting guard before Step 1 reads it. Create a fresh private temporary directory (unique name, owner-only permissions, one per run, so parallel evaluations of the same company and role stay apart) and save the JD there as `jd.txt`; a capture is passed by its own path. Then run:
 
 ```bash
 node posting-guard.mjs --in <dir>/jd.txt --out <dir>/jd.clean.txt
