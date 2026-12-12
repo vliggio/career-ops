@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, NODE } from './helpers.mjs';
 
 const MIRROR = join(ROOT, 'web', 'src', 'lib', 'core', 'lane-paths.mjs');
+const NO_WEB = !existsSync(join(ROOT, 'web', 'src')) && 'no web/ in this checkout';
 const LANE_VARS = ['CAREER_OPS_PIPELINE', 'CAREER_OPS_SCAN_HISTORY', 'CAREER_OPS_FOLLOWUPS', 'CAREER_OPS_TRACKER'];
 
 function core(code, root, env) {
@@ -43,7 +44,7 @@ async function mirror(code, root, env) {
   }
 }
 
-test('the web lane-path mirror resolves every lane the way the core does', { skip: !existsSync(join(ROOT, 'web')) && 'no web/ in this checkout' }, async () => {
+test('the web lane-path mirror resolves every lane the way the core does', { skip: NO_WEB }, async () => {
   assert.ok(existsSync(MIRROR), 'web/src/lib/core/lane-paths.mjs is missing');
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'web-lane-parity-')));
   try {

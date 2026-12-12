@@ -21,7 +21,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, NODE } from './helpers.mjs';
 
-const web = (rel) => import(pathToFileURL(join(ROOT, 'web', 'src', 'lib', rel)).href);
+// update-system.mjs ships tests/ without web/ (#3269): the web half skips there.
+const WEB_LIB = join(ROOT, 'web', 'src', 'lib');
+const NO_WEB = !existsSync(join(ROOT, 'web', 'src')) && 'no web/ in this checkout';
+const web = (rel) => (NO_WEB ? {} : import(pathToFileURL(join(WEB_LIB, rel)).href));
 const { pipelinePath, scanHistoryPath, followupsPath } = await web('core/lane-paths.mjs');
 const { parseInbox } = await web('pipeline-table.mjs');
 const { setInboxSkip } = await web('inbox-skip.mjs');
@@ -76,7 +79,7 @@ async function asWeb(ws, lanes, fn) {
 
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
 
-test('CAREER_OPS_PIPELINE and CAREER_OPS_SCAN_HISTORY: the CLI and the web share each lane file', async () => {
+test('CAREER_OPS_PIPELINE and CAREER_OPS_SCAN_HISTORY: the CLI and the web share each lane file', { skip: NO_WEB }, async () => {
   const ws = workspace();
   try {
     const lanes = { CAREER_OPS_PIPELINE: 'lanes/a/pipeline.md', CAREER_OPS_SCAN_HISTORY: 'lanes/a/scan-history.tsv' };
@@ -146,7 +149,7 @@ for (const [label, lanes, expected] of [
   ['CAREER_OPS_FOLLOWUPS', (ws) => ({ CAREER_OPS_FOLLOWUPS: 'lanes/b/follow-ups.md' }), (ws) => join(ws.code, 'lanes', 'b', 'follow-ups.md')],
   ['CAREER_OPS_TRACKER', (ws) => ({ CAREER_OPS_TRACKER: join(ws.base, 'elsewhere', 'applications.md') }), (ws) => join(ws.base, 'elsewhere', 'follow-ups.md')],
 ]) {
-  test(`${label}: a follow-up from the status hooks, the CLI or the web lands where the others read`, async () => {
+  test(`${label}: a follow-up from the status hooks, the CLI or the web lands where the others read`, { skip: NO_WEB }, async () => {
     const ws = workspace();
     try {
       const env = lanes(ws);
