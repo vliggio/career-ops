@@ -107,6 +107,21 @@ test('a "What You Will Do" posting is saved under the company and role from SCOR
   });
 });
 
+test('the score cell comes from SCORE_SUMMARY, not the first digit after "score"', async () => {
+  // No Score label before the block, and a digit in the company name.
+  const reply = `${BLOCKS}\n\n${SUMMARY.replace('Northwind Labs', '3M')}\n`;
+  await withRunner('score-from-summary', reply, async (runner, dataRoot) => {
+    const res = await runner.cmdEvaluate(JD, CTX);
+    assert.equal(res?.success, true);
+    assert.equal(res.score, '4.1/5');
+    const [file] = listing(dataRoot, join('batch', 'tracker-additions'));
+    const [header, row] = readFileSync(join(dataRoot, 'batch', 'tracker-additions', file), 'utf-8').split('\n');
+    const cells = Object.fromEntries(header.split('\t').map((label, i) => [label, row.split('\t')[i]]));
+    assert.equal(cells.company, '3M');
+    assert.equal(cells.score, '4.1/5');
+  });
+});
+
 for (const [label, reply] of [
   ['no SCORE_SUMMARY block', REPLY.replace(SUMMARY, '')],
   ['company "Unknown"', REPLY.replace('Northwind Labs', 'Unknown')],
