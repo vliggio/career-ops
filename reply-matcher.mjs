@@ -3,6 +3,7 @@
  */
 
 import { inviteEvidence } from './lib/invite-evidence.mjs';
+import { classifyEmail } from './invite-match.mjs';
 import { isPlaceholderCompany } from './lib/placeholder-cell.mjs';
 import { parseAppliedDate } from './followup-cadence.mjs';
 import { companiesMatchIgnoringCorporateForm, LEGAL_SUFFIXES } from './tracker-utils.mjs';
@@ -752,10 +753,14 @@ export function classifyReply(cand) {
     'offer letter', 'employment agreement', 'job offer', 'congratulations on the offer', 'compensation details', 'pleased to offer'
   ];
 
-  // 3. Rejected keywords
+  // 3. Rejected keywords. Each must read as a rejection on its own. A bare
+  //    'unfortunately' does not ("Unfortunately the 3pm slot is taken, can you
+  //    do Thursday?"), so it only counts through classifyEmail's rule below:
+  //    one strong phrase, or two corroborating ones together.
   const rejectionKeywords = [
     '很遗憾', '暂不匹配', '不合适', '未能进入下一轮', '感谢您的时间', '未通过', '不再考虑', '决定不推进',
-    'unfortunately', 'not a match', 'not matching', 'decided not to proceed', 'will not be moving forward', 'position has been filled', 'role has been closed', 'unable to offer'
+    'not a match', 'not matching', 'decided not to proceed', 'will not be moving forward', 'position has been filled', 'role has been closed', 'unable to offer',
+    'not be sending you an offer', 'not be extending an offer', 'cannot extend an offer', 'unable to extend an offer'
   ];
 
   // 4. Auto-confirmation keywords
@@ -798,7 +803,10 @@ export function classifyReply(cand) {
   // phrasing is present. Deciding Offer first would type such replies as Offer and
   // push a spurious Offer tracker update.
   const hasRejectionKeywords = check(rejectionKeywords);
-  const isRejected = signal === 'rejection' || hasRejectionKeywords;
+  const rejectionPhrases = classifyEmail(`${subject} ${body}`);
+  const hasRejectionPhrases = rejectionPhrases.classification === 'rejection';
+  if (hasRejectionPhrases) evidence.push(...rejectionPhrases.matchedPhrases);
+  const isRejected = signal === 'rejection' || hasRejectionKeywords || hasRejectionPhrases;
   if (isRejected) {
     if (signal === 'rejection' && !evidence.includes('rejection')) evidence.push('rejection');
     return {

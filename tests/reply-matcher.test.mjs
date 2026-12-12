@@ -867,6 +867,37 @@ test('classifyReply - rejection wins over offer substring (regression)', () => {
   assert.equal(c2.suggestedTrackerUpdate, 'Offer');
 });
 
+test('classifyReply - a bare "unfortunately" is not a rejection (A225, #45)', () => {
+  // An interview invite that apologizes for a taken slot stays an Interview.
+  const invite = classifyReply({
+    from: 'recruiting@acme.com',
+    subject: 'Interview invitation: Backend Engineer',
+    body_snippet: 'Thanks for your time so far. Unfortunately the 3pm slot is taken, can you do Thursday?',
+  });
+  assert.equal(invite.type, 'Interview');
+  assert.equal(invite.suggestedTrackerUpdate, 'Interview');
+  assert.ok(!invite.evidence.includes('unfortunately'));
+
+  // An offer that mentions a delay stays an Offer.
+  const offer = classifyReply({
+    from: 'people@acme.com',
+    subject: 'Your offer letter',
+    body_snippet: 'We are pleased to offer you the role. Unfortunately our HR system is down, so the signed copy follows Monday.',
+  });
+  assert.equal(offer.type, 'Offer');
+  assert.equal(offer.suggestedTrackerUpdate, 'Offer');
+
+  // "Unfortunately" next to real rejection wording is still a rejection.
+  const rejection = classifyReply({
+    from: 'careers@acme.com',
+    subject: 'Your application to Acme',
+    body_snippet: 'Unfortunately, we have decided to move forward with other candidates.',
+  });
+  assert.equal(rejection.type, 'Rejected');
+  assert.equal(rejection.suggestedTrackerUpdate, 'Rejected');
+  assert.ok(rejection.evidence.includes('decided to move forward with other candidates'));
+});
+
 test('classifyReply - need action vs scheduling', () => {
   const actionRes = classifyReply({ subject: 'Please complete assessment test', body_snippet: '' });
   assert.equal(actionRes.type, 'Need Action');
