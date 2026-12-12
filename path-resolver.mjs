@@ -332,15 +332,25 @@ export function defaultPipelinePath(rootDir) {
 }
 
 /**
- * The pipeline inbox: CAREER_OPS_PIPELINE when set (a lane's own inbox, used
- * as given, so a relative value is relative to the working directory), else
- * the default inbox. lib/pipeline-md.mjs parses what this names.
+ * CAREER_OPS_PIPELINE, trimmed, or null when unset or blank. It names a lane's
+ * own inbox, which may sit outside the data root.
+ *
+ * @returns {string|null}
+ */
+export function pipelineOverride() {
+  return process.env.CAREER_OPS_PIPELINE?.trim() || null;
+}
+
+/**
+ * The pipeline inbox as an absolute path: CAREER_OPS_PIPELINE when set (a
+ * relative value is relative to the working directory), else the default
+ * inbox. lib/pipeline-md.mjs parses what this names.
  *
  * @param {string} rootDir The career-ops data root directory
  * @returns {string}
  */
 export function resolvePipelinePath(rootDir) {
-  return process.env.CAREER_OPS_PIPELINE?.trim() || defaultPipelinePath(rootDir);
+  return resolve(pipelineOverride() ?? defaultPipelinePath(rootDir));
 }
 
 /**

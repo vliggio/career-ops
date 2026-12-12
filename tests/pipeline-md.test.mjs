@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   entryLabels, entryLocalRef, entryPosting, entryUrl, formatPipelineRow, parsePipelineEntry, pipelineEntries,
   pipelineSection, pipelineUrls, setEntryChecked,
@@ -46,6 +46,8 @@ test('the URL is found wherever the shape puts it', () => {
   assert.equal(entryUrl(parsePipelineEntry(SHAPES.capitalX)), U(9));
   assert.equal(entryUrl(parsePipelineEntry(SHAPES.tildeUrl)), 'https://example.com/~team/jobs/(emea)/10');
   assert.equal(entryUrl(parsePipelineEntry(SHAPES.localJd)), null);
+  assert.equal(entryUrl(parsePipelineEntry(`- [ ] [posting](${U(11)}) | Acme | Engineer`)), U(11), 'a Markdown link drops its closing )');
+  assert.equal(entryUrl(parsePipelineEntry('- [ ] [posting](https://example.com/jobs/(emea)) | Acme | Engineer')), 'https://example.com/jobs/(emea)');
   assert.equal(entryLocalRef(parsePipelineEntry(SHAPES.localJd)), 'local:jds/acme-engineer.md');
 });
 
@@ -196,7 +198,9 @@ test('resolvePipelinePath honours CAREER_OPS_PIPELINE, trimmed, else data/pipeli
     process.env.CAREER_OPS_PIPELINE = '  ';
     assert.equal(resolvePipelinePath('/data'), join('/data', 'data', 'pipeline.md'));
     process.env.CAREER_OPS_PIPELINE = ' /lanes/b.md ';
-    assert.equal(resolvePipelinePath('/data'), '/lanes/b.md');
+    assert.equal(resolvePipelinePath('/data'), resolve('/lanes/b.md'));
+    process.env.CAREER_OPS_PIPELINE = 'lanes/b.md';
+    assert.equal(resolvePipelinePath('/data'), resolve('lanes/b.md'), 'a relative override is absolute, from the working directory');
   } finally {
     if (prev === undefined) delete process.env.CAREER_OPS_PIPELINE;
     else process.env.CAREER_OPS_PIPELINE = prev;

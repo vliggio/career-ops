@@ -58,7 +58,7 @@ import { tmpdir } from 'os';
 import { createHash } from 'crypto';
 import { isMainModule } from './lib/is-main-module.mjs';
 import { flagValue, hasFlag, validateFlags } from './lib/cli-flags.mjs';
-import { getCareerOpsRoot, resolvePipelinePath } from './path-resolver.mjs';
+import { defaultPipelinePath, getCareerOpsRoot, pipelineOverride } from './path-resolver.mjs';
 import { entryLabels, isLabeledCell, pipelineEntries, pipelineSection } from './lib/pipeline-md.mjs';
 import { writeFileAtomic } from './tracker-utils.mjs';
 import { isAggregatorUrl } from './url-key.mjs';
@@ -359,7 +359,8 @@ if (isMainModule(import.meta.url)) {
     return abs;
   }
 
-  const PIPELINE_FILE = resolveInsideRepo(argValue('--pipeline'), resolvePipelinePath(CAREER_OPS), '--pipeline');
+  // CAREER_OPS_PIPELINE is an explicit path too: a lane inbox may sit outside the root.
+  const PIPELINE_FILE = resolveInsideRepo(argValue('--pipeline') ?? pipelineOverride(), defaultPipelinePath(CAREER_OPS), '--pipeline');
   const inputPath = resolveInsideRepo(argValue('--input'), join(CHECKOUT_ROOT, 'batch', 'batch-input.tsv'), '--input', CHECKOUT_ROOT);
   const INPUT_FILE = canonicalInputPath(inputPath);
   const STATE_FILE = resolveInsideRepo(argValue('--state'), join(CHECKOUT_ROOT, 'batch', 'batch-state.tsv'), '--state', CHECKOUT_ROOT);

@@ -98,6 +98,39 @@ test('scan appends to Pending when a tab separates the next heading from its ##'
   assert.ok(added >= 0 && added < out.indexOf('##\tProcessed'), out);
 });
 
+function runTool(script, root, args, env = {}) {
+  return spawnSync(process.execPath, [join(ROOT, script), ...args], {
+    cwd: root,
+    env: { ...process.env, CAREER_OPS_ROOT: root, CAREER_OPS_DATA_DIR: root, CAREER_OPS_TRACKER: '', CAREER_OPS_PIPELINE: '', ...env },
+    encoding: 'utf8',
+  });
+}
+
+test('reconcile is a no-op in a data root with no data/ directory', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'career-ops-sections-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const state = join(root, 'batch-state.tsv');
+  writeFileSync(state, 'id\turl\tstatus\n');
+  const result = runTool('reconcile-pipeline.mjs', root, ['--state', state]);
+  assert.equal(result.status, 0, describeSpawn(result));
+  assert.match(result.stdout, /No pipeline\.md found/);
+});
+
+test('reconcile and sync-batch-input read a CAREER_OPS_PIPELINE lane outside the data root', (t) => {
+  const { root } = sandbox(t, '');
+  const lane = mkdtempSync(join(tmpdir(), 'career-ops-lane-'));
+  t.after(() => rmSync(lane, { recursive: true, force: true }));
+  const pipeline = join(lane, 'pipeline.md');
+  writeFileSync(pipeline, pipelineIn('Pending', 'Processed'));
+  const state = join(root, 'batch', 'batch-state.tsv');
+  writeFileSync(state, 'id\turl\tstatus\n');
+  const reconciled = runTool('reconcile-pipeline.mjs', root, ['--state', state, '--dry-run'], { CAREER_OPS_PIPELINE: pipeline });
+  assert.equal(reconciled.status, 0, describeSpawn(reconciled));
+  const synced = runTool('sync-batch-input.mjs', root, ['--dry-run'], { CAREER_OPS_PIPELINE: pipeline });
+  assert.equal(synced.status, 0, describeSpawn(synced));
+  assert.match(synced.stdout, /jobs\.example\.com\/open/);
+});
+
 test('sync-batch-input reads a Dutch pending section', () => {
   assert.deepEqual(parsePending(pipelineIn('In afwachting', 'Verwerkt')).map((e) => e.url), [DONE, OPEN]);
 });
