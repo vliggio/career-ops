@@ -48,7 +48,7 @@ import { untrustedInput } from './lib/untrusted-input.mjs';
 import { endpointHeaders, buildTokenLimit } from './lib/endpoint-headers.mjs';
 import { redactKey as redactKeyWith } from './lib/redact-key.mjs';
 import { assertLlmRequestAllowed } from './lib/llm-outbound.mjs';
-import { guardPosting } from './posting-guard.mjs';
+import { guardPosting, withIntegrityLine } from './posting-guard.mjs';
 import { installPiiInterceptor } from './lib/pii-interceptor.mjs';
 import {
   isPostingUrl, normalizedTrackerScore, parseScoreSummary, slugifyCompany, tsvSafe,
@@ -649,6 +649,8 @@ try {
 // Display evaluation
 // ---------------------------------------------------------------------------
 evaluationText = normalizeEvaluationText(evaluationText, jdText);
+// The saved Block G carries the guard's verdict, whatever line the model wrote (#46).
+evaluationText = withIntegrityLine(evaluationText, posting.findings);
 
 console.log('\n' + '═'.repeat(66));
 console.log('  CAREER-OPS EVALUATION — powered by ' + modelName + ' (' + endpointHost + ')');

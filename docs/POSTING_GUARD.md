@@ -68,7 +68,7 @@ text when it cannot:
 
 | Path | How |
 |---|---|
-| `gemini-eval.mjs`, `openai-eval.mjs`, `ollama-eval.mjs`, `batch-evaluate-gemini.mjs`, `openrouter-runner.mjs` | `guardPosting()`: the model reads the cleaned text, and `blockG` (the verdict line plus the findings) goes into the prompt ahead of the posting as Block G input |
+| `gemini-eval.mjs`, `openai-eval.mjs`, `ollama-eval.mjs`, `batch-evaluate-gemini.mjs`, `openrouter-runner.mjs` | `guardPosting()`: the model reads the cleaned text, `blockG` (the verdict line and its class names, never finding text) goes ahead of the untrusted envelope as Block G input, and `withIntegrityLine()` pins the saved report's Block G line to the guard's verdict |
 | `openai-tailor.mjs` | `guardPosting()`: the model reads the cleaned text (tailoring has no Block G) |
 | `batch/batch-runner.sh` | `guard_jd_file` replaces the prefetched JD file with the cleaned text and passes the findings to the worker as `Posting guard findings: <file>`; a guard failure fails the offer |
 | `capture-server.mjs` | guards the extension's text and returns `integrity` in the response; the capture itself stays verbatim |

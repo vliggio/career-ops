@@ -90,7 +90,7 @@ import { localToday } from './lib/local-today.mjs';
 import { withJdArchiveSection } from './lib/jd-archive-section.mjs';
 import { TSV_ADDITION_HEADER } from './tracker-parse.mjs';
 import { assertGoogleRequestAllowed } from './lib/llm-outbound.mjs';
-import { guardPosting } from './posting-guard.mjs';
+import { guardPosting, withIntegrityLine } from './posting-guard.mjs';
 import { installPiiInterceptor } from './lib/pii-interceptor.mjs';
 
 // The Google Generative AI SDK calls global fetch directly, so this ambient
@@ -472,6 +472,8 @@ try {
 }
 
 evaluationText = normalizeEvaluationText(evaluationText, jdText);
+// The saved Block G carries the guard's verdict, whatever line the model wrote (#46).
+evaluationText = withIntegrityLine(evaluationText, posting.findings);
 
 try {
   validateEvaluationShape(evaluationText);

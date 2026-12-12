@@ -47,7 +47,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { isMainModule } from './lib/is-main-module.mjs';
 import { withJdArchiveSection } from './lib/jd-archive-section.mjs';
 import { assertGoogleRequestAllowed } from './lib/llm-outbound.mjs';
-import { guardPosting } from './posting-guard.mjs';
+import { guardPosting, withIntegrityLine } from './posting-guard.mjs';
 import { installPiiInterceptor } from './lib/pii-interceptor.mjs';
 import { TokenAccumulator, formatBreakdown, normalizeGeminiUsage } from './utils/token-tracker.mjs';
 
@@ -564,7 +564,7 @@ export async function processOffer(browser, line, idx, _evaluate = evaluateWithR
 **PDF:** ${isMatchMode() ? '❌' : 'pending'}
 **Tool:** Gemini (${modelName})\n
 ---\n
-${withJdArchiveSection(evaluationText.replace(/---SCORE_SUMMARY---[\s\S]*?---END_SUMMARY---/, '').trim(), jdText).trimEnd()}\n`;
+${withJdArchiveSection(withIntegrityLine(evaluationText.replace(/---SCORE_SUMMARY---[\s\S]*?---END_SUMMARY---/, '').trim(), posting.findings), jdText).trimEnd()}\n`;
 
     writeFileSync(reportPath, reportContent, 'utf-8');
 

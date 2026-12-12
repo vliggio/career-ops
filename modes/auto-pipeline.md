@@ -34,13 +34,13 @@ If it returns a `.md`/`.txt`/`.html` capture, pass it to the **integrity gate** 
 
 **If the input is JD text** (not a URL): use directly, without needing to fetch.
 
-**Integrity gate (always, #46).** Every JD Step 0 produced (capture, Playwright snapshot, extractor or API output, WebFetch/WebSearch result, pasted text) passes through the posting guard before Step 1 reads it. Save the JD to `/tmp/jd-{company}-{role}.txt` (slugs; a capture is passed by its own path), then run:
+**Integrity gate (always, #46).** Every JD Step 0 produced (capture, Playwright snapshot, extractor or API output, WebFetch/WebSearch result, pasted text) passes through the posting guard before Step 1 reads it. Make a private directory with `mktemp -d` (one per run, so parallel evaluations of the same company and role stay apart) and save the JD there as `jd.txt`; a capture is passed by its own path. Then run:
 
 ```bash
-node posting-guard.mjs --in /tmp/jd-{company}-{role}.txt --out /tmp/jd-{company}-{role}.clean.txt
+node posting-guard.mjs --in <dir>/jd.txt --out <dir>/jd.clean.txt
 ```
 
-Evaluate and archive the `.clean.txt` file from here on, and hand the verdict and findings it printed to Block G (`**Integrity:**`, `modes/oferta.md`). A flagged verdict never stops the run. A non-zero exit means the guard did not run: stop before Step 1 and say so; never evaluate the raw text.
+Evaluate and archive `jd.clean.txt` from here on, and hand the verdict and findings it printed to Block G (`**Integrity:**`, `modes/oferta.md`). A flagged verdict never stops the run. A non-zero exit means the guard did not run: stop before Step 1 and say so; never evaluate the raw text.
 
 **Session title:** apply the router's **Session Title** rule (`SKILL.md`, #5303) in an interactive session when the host allows it. The session is `Career-ops eval (fetching)` while this step reads the JD. Once a real JD gives the role and employer, rename it to `{Role}, {Company} (evaluating)`, then to `{Role}, {Company} (CV)` at Step 3, and end on plain `{Role}, {Company}` after Step 5. A gate that stops the run (Steps 0.5 to 0.7, or Step 1's agency question) ends it on `(on hold)` instead. An undisclosed-employer agency posting waits for Step 1's **Agency confirmation handoff**, then becomes `{Role}, via {Agency}`. Inside a scan's `pipeline` run, the scan's counter title applies until one posting remains.
 
