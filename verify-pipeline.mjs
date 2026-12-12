@@ -32,7 +32,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, unlinkSync, statSync 
 import { validateFlags } from './lib/cli-flags.mjs';
 import { join, dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
+import { followupsPath, getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
 import {
   looksLikeScoreCell, isSeparatorRow, isHeaderRow, resolveColumns,
   normalizeTextKey, normalizeVia, unwrapReportUrlToken, parseMarkdownLinks,
@@ -722,10 +722,9 @@ if (syncResult) {
 // their follow-ups are working, so a silent zero is actively misleading. This is
 // the only place that difference is visible.
 //
-// Path resolution deliberately matches the two consumers (CAREER_OPS/data/...)
-// rather than APPS_FILE's directory: the check exists to predict what they will
-// do, so it has to read the same file they read.
-const FOLLOWUPS_FILE = join(CAREER_OPS, 'data', 'follow-ups.md');
+// The same resolver the two consumers use: the check exists to predict what
+// they will do, so it has to read the same file they read.
+const FOLLOWUPS_FILE = followupsPath(CAREER_OPS);
 const FOLLOWUPS_COLUMNS = '| num | appNum | date | company | role | channel | contact | notes |';
 if (!existsSync(FOLLOWUPS_FILE)) {
   ok('No follow-ups.md yet — nothing to schema-check');

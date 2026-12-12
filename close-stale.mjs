@@ -75,7 +75,7 @@ import {
   loadCanonicalStates, resolveCanonicalState, openTrackerTransaction, appendLedgerRows, cell,
   companiesMatchIgnoringCorporateForm,
 } from './tracker-utils.mjs';
-import { getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
+import { followupsPath as resolveFollowupsPath, getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
 import { parseActiveInterviews, findColumn } from './process-quality.mjs';
 import {
   parseFollowups, parseNextOverrides, resolveNextOverride, parseClearedDirectives, isRetired,
@@ -361,7 +361,7 @@ function loadContext({ dataRoot, trackerPath, today, days, states }) {
   const interviewsPath = existsSync(join(dataRoot, 'data/active-interviews.md'))
     ? join(dataRoot, 'data/active-interviews.md')
     : join(dataRoot, 'active-interviews.md');
-  const followupsPath = process.env.CAREER_OPS_FOLLOWUPS || join(dataRoot, 'data/follow-ups.md');
+  const followupsPath = resolveFollowupsPath(dataRoot);
   const followupsMd = readIfExists(followupsPath);
   return {
     today,

@@ -354,6 +354,54 @@ export function resolvePipelinePath(rootDir) {
 }
 
 /**
+ * The scan history, the scanner's dedup source: CAREER_OPS_SCAN_HISTORY when
+ * set (a lane's own history; a relative value is relative to the working
+ * directory, as CAREER_OPS_PIPELINE is), else root/data/scan-history.tsv.
+ *
+ * @param {string} rootDir The career-ops data root directory
+ * @returns {string} Absolute path
+ */
+export function scanHistoryPath(rootDir) {
+  return resolve(process.env.CAREER_OPS_SCAN_HISTORY?.trim() || join(rootDir, 'data', 'scan-history.tsv'));
+}
+
+// The folder that holds the tracker's own ledgers (follow-ups, contacts):
+// beside the tracker when CAREER_OPS_TRACKER moves it, else root/data. The
+// status hooks, dedup-tracker.mjs and tracker.mjs wrote beside the tracker
+// while every reader looked in root/data, so with the tracker moved a pin or a
+// contact landed in a file nothing read (#9088).
+function trackerLedgerDir(rootDir) {
+  return process.env.CAREER_OPS_TRACKER?.trim()
+    ? dirname(resolveTrackerPath(rootDir))
+    : resolve(rootDir, 'data');
+}
+
+/**
+ * The follow-up log and next-date pins: CAREER_OPS_FOLLOWUPS when set (a
+ * relative value is relative to the working directory), else follow-ups.md in
+ * the tracker's ledger folder (see trackerLedgerDir).
+ *
+ * @param {string} rootDir The career-ops data root directory
+ * @returns {string} Absolute path
+ */
+export function followupsPath(rootDir) {
+  const override = process.env.CAREER_OPS_FOLLOWUPS?.trim();
+  return override ? resolve(override) : join(trackerLedgerDir(rootDir), 'follow-ups.md');
+}
+
+/**
+ * The contacts ledger: contacts.tsv in the tracker's ledger folder (see
+ * trackerLedgerDir). Its rows cite tracker numbers, so it moves with the
+ * tracker.
+ *
+ * @param {string} rootDir The career-ops data root directory
+ * @returns {string} Absolute path
+ */
+export function contactsPath(rootDir) {
+  return join(trackerLedgerDir(rootDir), 'contacts.tsv');
+}
+
+/**
  * Returns the resolved path to the tracker applications.md file for writing.
  * Priority: process.env.CAREER_OPS_TRACKER > root/data/applications.md.
  * Does not check for file existence, providing a deterministic write target.

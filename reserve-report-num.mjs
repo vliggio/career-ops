@@ -28,7 +28,7 @@ import {
 import { randomUUID } from 'crypto';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { getCareerOpsRoot, resolveBatchStatePaths } from './path-resolver.mjs';
+import { contactsPath, followupsPath, getCareerOpsRoot, resolveBatchStatePaths } from './path-resolver.mjs';
 import {
   extractTrackerReportNumbers, parseTrackerRow, resolveColumns,
 } from './tracker-parse.mjs';
@@ -165,22 +165,15 @@ const FOLLOWUP_LINE_NUM_RES = [
 ];
 
 function ledgerPathsFor(trackerPath, options = {}) {
-  const dataDir = join(options.rootDir || ROOT, 'data');
+  const rootDir = options.rootDir || ROOT;
+  const dataDir = join(rootDir, 'data');
   return {
     // Beside the tracker, as lib/status-hooks.mjs statusLogPath() writes it.
     statusLog: join(dirname(trackerPath), 'status-log.tsv'),
-    // Every place a follow-up can land. A status change seeds it beside the
-    // tracker (lib/status-hooks.mjs seedFollowupOnApplied); followup-seed and
-    // the readers default to the data root's data/follow-ups.md or honor
-    // CAREER_OPS_FOLLOWUPS. These are one file in the default layout and
-    // split when the tracker lives elsewhere, so count each distinct one.
-    followups: [...new Set([
-      process.env.CAREER_OPS_FOLLOWUPS,
-      join(dataDir, 'follow-ups.md'),
-      join(dirname(trackerPath), 'follow-ups.md'),
-    ].filter(Boolean).map(p => resolve(p)))],
+    // Where every writer and reader of the follow-up log resolves it.
+    followups: followupsPath(rootDir),
     salary: join(dataDir, 'salary-observations.tsv'),
-    contacts: join(dataDir, 'contacts.tsv'),
+    contacts: contactsPath(rootDir),
   };
 }
 
@@ -213,7 +206,7 @@ export function occupiedTrackerNumbersFromLedgers(trackerPath, options = {}) {
   // contacts.tsv: tracker# in column 8, `-` for no application.
   for (const line of readLines(paths.contacts)) addLedgerNum(occupied, line.split('\t')[7]);
   // follow-ups.md: table rows are `| num | appNum | ...`.
-  for (const line of paths.followups.flatMap(readLines)) {
+  for (const line of readLines(paths.followups)) {
     if (line.startsWith('|')) {
       const parts = line.split('|');
       if (LEDGER_NUM_RE.test(String(parts[1] ?? '').trim())) addLedgerNum(occupied, parts[2]);

@@ -59,10 +59,10 @@ import { createHash } from 'crypto';
 import { validateFlags, hasFlag, flagValue } from './lib/cli-flags.mjs';
 import { isMainModule } from './lib/is-main-module.mjs';
 import { unescapeFormulaCell } from './lib/tsv-formula-escape.mjs';
-import { getCareerOpsRoot } from './path-resolver.mjs';
+import { contactsPath, getCareerOpsRoot } from './path-resolver.mjs';
 
 const DATA_ROOT = getCareerOpsRoot();
-const CONTACTS_PATH = join(DATA_ROOT, 'data/contacts.tsv');
+const CONTACTS_PATH = contactsPath(DATA_ROOT);
 const DEFAULT_VCF = join(DATA_ROOT, 'output/contacts.vcf');
 
 

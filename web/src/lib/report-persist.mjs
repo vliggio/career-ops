@@ -15,6 +15,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { slugify } from "./pdf-paths.mjs";
 import { setInboxSkip } from "./inbox-skip.mjs";
+import { pipelinePath as resolvePipelinePath } from "./core/lane-paths.mjs";
 import { isJdRef } from "./jd-source.mjs";
 import { parseEvaluationOptions } from "./evaluation-options.mjs";
 import { machineSummarySection } from "./machine-summary-section.mjs";
@@ -361,7 +362,7 @@ export async function persistEvaluation({ spawnFn, execPath, root, coreRoot = ro
   // A direct URL evaluation may have no inbox entry. Failure here must not
   // turn a saved evaluation into a failed one; readInbox also reconciles
   // against the tracker, so an old checkbox cannot resurrect the posting.
-  const pipelinePath = path.join(root, "data", "pipeline.md");
+  const pipelinePath = resolvePipelinePath(root);
   const inboxTarget = postingUrl || jdReference;
   if (inboxTarget && fs.existsSync(pipelinePath)) {
     try {

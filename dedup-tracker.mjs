@@ -15,7 +15,7 @@
 import { readFileSync, copyFileSync, existsSync, mkdirSync, writeFileSync, unlinkSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
+import { contactsPath, followupsPath, getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
 import { relatePostingLanguageKeys, postingLanguageKey, normalizeUrl } from './url-key.mjs';
 import {
   openTrackerTransaction, rebuildRow, normalizeCompany, corporateFormTokensMatch,
@@ -804,7 +804,7 @@ try {
     if (contactMoves.length > 0) {
       try {
         const { rekeyContacts } = await import('./lib/contacts-rekey.mjs');
-        const { moved } = await rekeyContacts(join(dirname(APPS_FILE), 'contacts.tsv'), contactMoves, { live: liveNums });
+        const { moved } = await rekeyContacts(contactsPath(CAREER_OPS), contactMoves, { live: liveNums });
         if (moved > 0) console.log(`📇 ${moved} contact${moved === 1 ? '' : 's'} moved to the kept row`);
       } catch (err) {
         left.contacts = contactMoves;
@@ -815,7 +815,7 @@ try {
       try {
         const { recordFollowupRedirects } = await import('./followup-seed.mjs');
         const { moved } = await recordFollowupRedirects(followupMoves, {
-          followupsPath: process.env.CAREER_OPS_FOLLOWUPS || join(dirname(APPS_FILE), 'follow-ups.md'),
+          followupsPath: followupsPath(CAREER_OPS),
         });
         if (moved > 0) console.log(`📅 ${moved} follow-up redirect${moved === 1 ? '' : 's'} recorded for the kept row`);
       } catch (err) {

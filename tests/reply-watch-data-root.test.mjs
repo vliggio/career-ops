@@ -303,8 +303,8 @@ function runScript(script, args, environment) {
 
   const src = readFileSync(join(ROOT, 'reply-watch.mjs'), 'utf8');
 
-  if (/FOLLOWUPS_FILE = path\.join\(DATA_ROOT, 'data', 'follow-ups\.md'\)/.test(src)) {
-    pass('reply-watch resolves follow-ups.md against the data root');
+  if (/FOLLOWUPS_FILE = followupsPath\(DATA_ROOT\)/.test(src)) {
+    pass('reply-watch resolves follow-ups.md through followupsPath(DATA_ROOT)');
   } else {
     fail('reply-watch no longer resolves follow-ups.md against the data root');
   }

@@ -20,7 +20,7 @@ import { pass, fail, NODE, ROOT } from './helpers.mjs';
 // so a developer's own overrides could feed real follow-ups into the count or
 // receive a reservation sentinel. Every reader treats empty as unset. The
 // children get them blanked in their own env; peek() passes explicit paths and
-// blanks the one with no option for the duration of the call only, because
+// sets the ledger variables for the duration of the call only, because
 // test-all imports suites in-process and shares process.env with later ones.
 const PATH_OVERRIDES = ['CAREER_OPS_REPORTS_DIR', 'CAREER_OPS_FOLLOWUPS', 'CAREER_OPS_BATCH_STATE'];
 
@@ -45,15 +45,20 @@ async function peek(dir, { trackerPath = join(dir, 'data/applications.md') } = {
     trackerPath,
     batchStateFile: join(dir, 'batch/batch-state.tsv'),
   };
-  const saved = process.env.CAREER_OPS_FOLLOWUPS;
-  process.env.CAREER_OPS_FOLLOWUPS = '';
+  // The ledgers follow CAREER_OPS_TRACKER (path-resolver.mjs followupsPath and
+  // contactsPath), so the tracker is named there as well as in the options.
+  const env = { CAREER_OPS_FOLLOWUPS: '', CAREER_OPS_TRACKER: trackerPath };
+  const saved = Object.fromEntries(Object.keys(env).map(name => [name, process.env[name]]));
+  Object.assign(process.env, env);
   try {
     const nums = await reserveReportNumbers(1, opts);
     await releaseReportNumbers(nums, opts);
     return nums[0];
   } finally {
-    if (saved === undefined) delete process.env.CAREER_OPS_FOLLOWUPS;
-    else process.env.CAREER_OPS_FOLLOWUPS = saved;
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   }
 }
 

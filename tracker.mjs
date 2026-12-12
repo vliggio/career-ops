@@ -58,7 +58,7 @@ import { dirname, resolve, join, basename } from 'path';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { format } from 'util';
 import { performance } from 'node:perf_hooks';
-import { getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
+import { contactsPath as resolveContactsPath, followupsPath, getCareerOpsRoot, resolveTrackerPath } from './path-resolver.mjs';
 import { localToday } from './lib/local-today.mjs';
 import { loadYaml } from './lib/yaml-document.mjs';
 import {
@@ -1425,7 +1425,7 @@ async function followupNote(ctx, rawNum, liveNums) {
   // Each file is read on its own: when one cannot be read, the count from the
   // other still reaches the notice and the failure is reported apart.
   const failures = [];
-  const path = process.env.CAREER_OPS_FOLLOWUPS || join(dirname(ctx.mdPath), 'follow-ups.md');
+  const path = followupsPath(getCareerOpsRoot());
   if (existsSync(path)) {
     try {
       const { parseFollowups, parseRedirects, resolveRedirect } = await import('./followup-cadence.mjs');
@@ -1439,7 +1439,7 @@ async function followupNote(ctx, rawNum, liveNums) {
       failures.push(`follow-ups (${err.message})`);
     }
   }
-  const contactsPath = join(dirname(ctx.mdPath), 'contacts.tsv');
+  const contactsPath = resolveContactsPath(getCareerOpsRoot());
   if (existsSync(contactsPath)) {
     try {
       const count = readFileSync(contactsPath, 'utf-8').split('\n')
