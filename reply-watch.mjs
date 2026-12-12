@@ -21,7 +21,7 @@ import { matchCandidates, classifyReply } from './reply-matcher.mjs';
 import { resolveColumns, parseTrackerRow, trackerRowIdentity } from './tracker-parse.mjs';
 import { resolveTrackerPath, loadCanonicalStates } from './tracker-utils.mjs';
 import { readReplyProposals, hasProposalReceipt } from './lib/reply-proposals.mjs';
-import { getCareerOpsRoot } from './path-resolver.mjs';
+import { getCareerOpsRoot, canonicalizeTrackerPath } from './path-resolver.mjs';
 import { validateFlags } from './lib/cli-flags.mjs';
 import { isMainModule } from './lib/is-main-module.mjs';
 import { parseFollowups } from './followup-cadence.mjs';
@@ -142,11 +142,13 @@ function loadFollowups() {
   return parseFollowups(fs.readFileSync(FOLLOWUPS_FILE, 'utf-8'));
 }
 
-// A digest of the fields that identify the email, so the seen file holds no
-// sender or subject text. A hand-written candidate without a message_id still
-// gets a stable key.
+// A digest of the tracker and the fields that identify the email, so the seen
+// file holds no sender or subject text, a hand-written candidate without a
+// message_id still gets a stable key, and a reply reviewed against one tracker
+// is still new to another tracker in the same folder.
 function messageKey(cand) {
-  const identity = [cand.message_id ?? null, cand.from ?? '', cand.subject ?? '', cand.body_snippet ?? ''];
+  const identity = [canonicalizeTrackerPath(APPS_FILE), cand.message_id ?? null,
+    cand.from ?? '', cand.subject ?? '', cand.body_snippet ?? ''];
   return createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 }
 
@@ -364,7 +366,6 @@ async function main() {
 
   const seenKeys = loadSeenKeys();
   const fresh = candidates.filter(cand => !seenKeys.has(messageKey(cand)));
-  const matched = matchCandidates(fresh, apps, followups);
 
   console.log(`\nToday: ${fresh.length} application updates need review\n`);
   if (fresh.length < candidates.length) {
@@ -373,8 +374,10 @@ async function main() {
 
   const recommendations = [];
 
-  matched.forEach((match, index) => {
-    const cand = fresh.find(c => c.message_id === match.message_id);
+  // One candidate per call, so each match stays tied to its own email even
+  // when several candidates share or lack a message_id.
+  fresh.forEach((cand, index) => {
+    const [match] = matchCandidates([cand], apps, followups);
     const classification = classifyReply(cand);
     const reply = { key: messageKey(cand), from: cand.from ?? '', subject: cand.subject ?? '' };
 
@@ -467,10 +470,13 @@ async function main() {
   // A reply is consumed once nothing about it waits on the user: it fed no
   // update, or every update it fed was applied or left out of an explicit row
   // selection. Declining the batch (N, EOF, an invalid answer) or a failed write
-  // leaves it for the next run, as it does for proposals.
+  // leaves it for the next run, as it does for proposals, and so does a conflict,
+  // which waits on a manual fix.
   const updates = groupedRecommendations.updates;
   const pendingKeys = new Set(updates.flatMap(u => u.replies.map(r => r.key)));
-  const consumed = new Set(fresh.map(messageKey).filter(key => !pendingKeys.has(key)));
+  const conflictKeys = new Set(groupedRecommendations.conflicts
+    .flatMap(conflict => conflict.choices.flatMap(choice => choice.replies.map(r => r.key))));
+  const consumed = new Set(fresh.map(messageKey).filter(key => !pendingKeys.has(key) && !conflictKeys.has(key)));
   try {
     if (updates.length === 0) return;
 
@@ -503,7 +509,7 @@ async function main() {
       if (outcome === 'lock-failed') lockAvailable = false;
       if (outcome !== 'applied') for (const reply of update.replies) unresolvedKeys.add(reply.key);
     }
-    for (const key of pendingKeys) if (!unresolvedKeys.has(key)) consumed.add(key);
+    for (const key of pendingKeys) if (!unresolvedKeys.has(key) && !conflictKeys.has(key)) consumed.add(key);
     if (!lockAvailable) {
       console.error('\nCould not take the tracker lock; the remaining updates were not applied. Run reply-watch again.');
       process.exitCode = 1;

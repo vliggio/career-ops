@@ -107,7 +107,8 @@ without their explicit acceptance. A comma-separated list of tracker row IDs
 accepts only those displayed rows. `N`, any invalid selection, or EOF accepts
 nothing and leaves proposals and replies available for later review. A reply
 left out of an explicit row selection counts as reviewed. Conflicting
-recommendations are excluded from the batch.
+recommendations are excluded from the batch and come back on the next run
+until the row is resolved by hand.
 
 Every accepted update is written by `set-status.mjs`, so it runs the same
 hooks as any other status change: the status-log row, the JD archive on a move

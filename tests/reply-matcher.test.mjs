@@ -896,6 +896,15 @@ test('classifyReply - a bare "unfortunately" is not a rejection (#9082)', () => 
   assert.equal(rejection.type, 'Rejected');
   assert.equal(rejection.suggestedTrackerUpdate, 'Rejected');
   assert.ok(rejection.evidence.includes('decided to move forward with other candidates'));
+
+  // Two corroborating phrases about a missed call are not a rejection.
+  const missedCall = classifyReply({
+    from: 'recruiting@acme.com',
+    subject: 'Acme Backend Engineer',
+    body_snippet: 'We regret to inform you that our previous attempt to reach you was not successful. We would like to invite you to interview.',
+  });
+  assert.equal(missedCall.type, 'Interview');
+  assert.equal(missedCall.suggestedTrackerUpdate, 'Interview');
 });
 
 test('classifyReply - need action vs scheduling', () => {

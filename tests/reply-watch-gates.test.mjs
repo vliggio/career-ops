@@ -116,3 +116,40 @@ test('a second run over the same mailbox proposes nothing new', t => {
   assert.doesNotMatch(rerun.stdout, /Suggested status updates to apply/);
   assert.match(readFileSync(ws.tracker, 'utf-8'), /\| 2 \|.+?\| Applied \|/);
 });
+
+test('candidates without a message_id each keep their own match', t => {
+  const ws = workspace(t, [[1, 'Acme', 'Applied']]);
+  writeFileSync(ws.candidates, JSON.stringify([
+    { from: 'hr@acme.com', subject: 'Acme — Backend Engineer', body_snippet: 'Thank you for applying. We received your application.' },
+    { from: 'hr@acme.com', subject: 'Acme — Backend Engineer interview', body_snippet: 'We would like to invite you to interview.' },
+  ]));
+
+  const res = run(ws, 'n\n');
+  assert.match(res.stdout, /Type: Auto-confirmation/);
+  assert.match(res.stdout, /#1 Acme \(Backend Engineer\): Applied → Interview\n {6}From: "hr@acme\.com" {2}Subject: "Acme — Backend Engineer interview"\n/);
+});
+
+test('replies in a conflict stay for the next run', t => {
+  const ws = workspace(t, [[1, 'Acme', 'Applied']]);
+  writeFileSync(ws.candidates, JSON.stringify([
+    invite('Acme'),
+    { message_id: 'acme-no', from: 'hr@acme.com', subject: 'Acme — Backend Engineer', body_snippet: 'We have decided to move forward with other candidates.' },
+  ]));
+
+  const first = run(ws, '');
+  assert.match(first.stderr, /#1: (Interview|Rejected) \(1 reply\) vs (Interview|Rejected) \(1 reply\) — no automatic update/);
+  const second = run(ws, '');
+  assert.match(second.stdout, /Today: 2 application updates need review/);
+});
+
+test('a reply reviewed against one tracker is still new to another in the same folder', t => {
+  const ws = workspace(t, [[1, 'Acme', 'Applied']]);
+  const other = join(ws.tmp, 'data', 'other.md');
+  writeFileSync(other, readFileSync(ws.tracker, 'utf-8'));
+  writeFileSync(ws.candidates, JSON.stringify([invite('Acme')]));
+
+  run(ws, 'y\n');
+  const res = run({ ...ws, tracker: other }, 'n\n');
+  assert.match(res.stdout, /Today: 1 application updates need review/);
+  assert.match(res.stdout, /#1 Acme \(Backend Engineer\): Applied → Interview/);
+});

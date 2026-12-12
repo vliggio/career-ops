@@ -755,8 +755,9 @@ export function classifyReply(cand) {
 
   // 3. Rejected keywords. Each must read as a rejection on its own. A bare
   //    'unfortunately' does not ("Unfortunately the 3pm slot is taken, can you
-  //    do Thursday?"), so it only counts through classifyEmail's rule below:
-  //    one strong phrase, or two corroborating ones together.
+  //    do Thursday?"). classifyEmail's strong phrases count too, but not its
+  //    pairs of corroborating ones: "we regret to inform you our call was not
+  //    successful" in an interview invite is about the call, not the application.
   const rejectionKeywords = [
     '很遗憾', '暂不匹配', '不合适', '未能进入下一轮', '感谢您的时间', '未通过', '不再考虑', '决定不推进',
     'not a match', 'not matching', 'decided not to proceed', 'will not be moving forward', 'position has been filled', 'role has been closed', 'unable to offer',
@@ -804,7 +805,8 @@ export function classifyReply(cand) {
   // push a spurious Offer tracker update.
   const hasRejectionKeywords = check(rejectionKeywords);
   const rejectionPhrases = classifyEmail(`${subject} ${body}`);
-  const hasRejectionPhrases = rejectionPhrases.classification === 'rejection';
+  const hasRejectionPhrases = rejectionPhrases.phraseStrength === 'strong'
+    && rejectionPhrases.classification === 'rejection';
   if (hasRejectionPhrases) evidence.push(...rejectionPhrases.matchedPhrases);
   const isRejected = signal === 'rejection' || hasRejectionKeywords || hasRejectionPhrases;
   if (isRejected) {
