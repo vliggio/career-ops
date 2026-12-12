@@ -140,17 +140,17 @@ try {
     fail('the column assertion does not discriminate a transposed row — the legs above are vacuous');
   }
 
-  // Guard: the source must WRITE the header, from the shared constant. The old
+  // Guard: the source must WRITE the header, through the shared builder. The old
   // guard searched for the literal `num\tdate\tcompany\trole\tstatus` in the
   // source and would now pass vacuously either way, since the labels live in
-  // tracker-parse.mjs's TSV_ADDITION_HEADER rather than in a string here.
+  // lib/tracker-addition.mjs's trackerTsvLine() rather than in a string here.
   const src = readFileSync(join(ROOT, 'openrouter-runner.mjs'), 'utf-8');
-  const importsHeader = /import\s*\{[^}]*\bTSV_ADDITION_HEADER\b[^}]*\}\s*from\s*'\.\/tracker-parse\.mjs'/.test(src);
-  const writesHeader = /writeFile\(\s*tsvFile\s*,\s*`\$\{TSV_ADDITION_HEADER\}/.test(src);
-  if (importsHeader && writesHeader) {
-    pass('openrouter-runner.mjs writes the shared header row above the data line');
+  const importsBuilder = /import\s*\{[^}]*\btrackerTsvLine\b[^}]*\}\s*from\s*'\.\/lib\/tracker-addition\.mjs'/.test(src);
+  const writesBuilder = /writeFile\(\s*tsvFile\s*,\s*trackerTsvLine\(/.test(src);
+  if (importsBuilder && writesBuilder) {
+    pass('openrouter-runner.mjs writes the addition through trackerTsvLine()');
   } else {
-    fail(`openrouter-runner.mjs must write TSV_ADDITION_HEADER above the data row (imports=${importsHeader}, writes=${writesHeader})`);
+    fail(`openrouter-runner.mjs must write the addition with trackerTsvLine() (imports=${importsBuilder}, writes=${writesBuilder})`);
   }
 
   // ── Score cell (#3796) ───────────────────────────────────────────────────
